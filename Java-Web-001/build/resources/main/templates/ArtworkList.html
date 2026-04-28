@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { padding-top: 50px; }
+        .error { color: red; font-size: 0.85rem; }
+    </style>
+    <title>ArtWork Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+</head>
+<body>
+<div class="container">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center py-3">
+            <h3 class="mb-0">Danh sách tác phẩm</h3>
+            <button type="button" class="btn btn-primary" onclick="openCreateModal()">+ Thêm mới</button>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Artist</th>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th class="text-end pe-4">Hành động</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${artworks}">
+                    <td th:text="${a.id}"></td>
+                    <td th:text="${a.artist}"></td>
+                    <td th:text="${a.date}"></td>
+                    <td th:text="${a.title}"></td>
+                    <td class="text-end pe-4">
+                        <a th:href="@{/listArtWork/edit/{id}(id=${a.id})}" class="btn btn-outline-warning btn-sm me-1">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                th:onclick="|showDeleteModal('${a.id}')|">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalTitle">
+                    <span th:text="${artwork.id != null ? 'Cập nhật tác phẩm' : 'Thêm tác phẩm'}"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" onclick="closeModal()"></button>
+            </div>
+            <form th:action="@{/listArtWork/save}" th:object="${artwork}" method="post">
+                <div class="modal-body p-4">
+                    <input type="hidden" th:field="*{id}" />
+                    <input type="hidden" id="hasErrors" th:value="${#fields.hasErrors('*')}" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tên tác giả</label>
+                        <input type="text" class="form-control" th:field="*{artist}" />
+                        <div class="error" th:if="${#fields.hasErrors('artist')}" th:errors="*{artist}"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Ngày xuất bản</label>
+                        <input type="date" class="form-control" th:field="*{date}" />
+                        <div class="error" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tên tác phẩm</label>
+                        <input type="text" class="form-control" th:field="*{title}" />
+                        <div class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary px-4" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary px-4">Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="deleteModal" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content text-center border-0 shadow">
+            <div class="modal-body p-4">
+                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                <h4 class="modal-title fw-bold mt-2">Xác nhận xóa?</h4>
+                <p class="text-muted">Dữ liệu này sẽ mất vĩnh viễn.</p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center pt-0">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Hủy</button>
+                <a id="confirmDeleteLink" href="#" class="btn btn-danger px-4">Xóa ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const myModal = new bootstrap.Modal(document.getElementById('addModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+
+    function showDeleteModal(id) {
+        document.getElementById('confirmDeleteLink').href = '/listArtWork/delete/' + id;
+        deleteModal.show();
+    }
+
+    function openCreateModal() {
+        if(window.location.href.includes('/edit/')) {
+            window.location.href = '/listArtWork';
+        } else {
+            myModal.show();
+        }
+    }
+
+    function closeModal() {
+        myModal.hide();
+        if(document.getElementById('hasErrors').value === 'true' || window.location.href.includes('/edit/')) {
+            window.location.href = '/listArtWork';
+        }
+    }
+    window.onload = function() {
+        const hasErrors = document.getElementById('hasErrors').value;
+        if(hasErrors === 'true' || window.location.href.includes('/edit/')) {
+            myModal.show();
+        }
+    };
+</script>
+</body>
+</html>
